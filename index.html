@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Global Expo</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1508921912186-1d1a45ebb3c1?auto=format&fit=crop&w=1600&q=80');
+      background-size: cover;
+      background-position: center;
+      color: #fff;
+      text-align: center;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background: rgba(0,0,0,0.7);
+      padding: 20px;
+      font-size: 2em;
+      font-weight: bold;
+    }
+    .container { padding: 20px; }
+    button { margin: 10px; padding: 12px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 1em; }
+    .buyer { background: #4caf50; color: white; }
+    .seller { background: #2196f3; color: white; }
+    .admin { background: #f44336; color: white; }
+    .hidden { display: none; }
+    .card { background: rgba(255,255,255,0.1); padding: 20px; border-radius: 12px; margin: 15px auto; max-width: 600px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 8px; background: rgba(255,255,255,0.1); }
+    th { background: rgba(0,0,0,0.6); }
+    img.flag { width: 40px; margin: 5px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <header>🌍 Global Expo India</header>
+  <div class="container">
+    <div id="mainMenu" class="card">
+      <h2>Welcome to Global Expo</h2>
+      <button class="buyer" onclick="showBuyerForm()">I'm Buyer</button>
+      <button class="seller" onclick="showSellerForm()">I'm Seller</button>
+      <button class="admin" onclick="showAdminLogin()">Admin</button>
+    </div>
+
+    <!-- Buyer Form -->
+    <div id="buyerForm" class="card hidden">
+      <h3>Buyer Registration</h3>
+      <input type="text" id="buyerName" placeholder="Enter your name" /> <br><br>
+      <button onclick="registerBuyer()">Register</button>
+    </div>
+
+    <!-- QR Scanner -->
+    <div id="buyerScanner" class="card hidden">
+      <h3>Scan Seller QR Code</h3>
+      <div id="qr-reader" style="width:300px; margin:auto;"></div>
+    </div>
+
+    <!-- Seller Form -->
+    <div id="sellerForm" class="card hidden">
+      <h3>Seller Registration</h3>
+      <input type="text" id="companyName" placeholder="Company Name" /><br><br>
+      <select id="industry">
+        <option value="food">Food Industry</option>
+        <option value="textile">Textile Industry</option>
+      </select><br><br>
+      <select id="country">
+        <optgroup label="Food Countries">
+          <option value="Thailand">Thailand 🇹🇭</option>
+          <option value="Philippines">Philippines 🇵🇭</option>
+          <option value="Malaysia">Malaysia 🇲🇾</option>
+          <option value="South Korea">South Korea 🇰🇷</option>
+          <option value="Argentina">Argentina 🇦🇷</option>
+          <option value="Belgium">Belgium 🇧🇪</option>
+        </optgroup>
+        <optgroup label="Textile Countries">
+          <option value="Bangladesh">Bangladesh 🇧🇩</option>
+          <option value="Indonesia">Indonesia 🇮🇩</option>
+          <option value="Brazil">Brazil 🇧🇷</option>
+          <option value="Sri Lanka">Sri Lanka 🇱🇰</option>
+          <option value="Vietnam">Vietnam 🇻🇳</option>
+        </optgroup>
+      </select><br><br>
+      <button onclick="registerSeller()">Register</button>
+    </div>
+
+    <!-- Seller QR Code -->
+    <div id="sellerQR" class="card hidden">
+      <h3>Your Seller QR Code</h3>
+      <div id="qrcode"></div>
+    </div>
+
+    <!-- Admin Login -->
+    <div id="adminLogin" class="card hidden">
+      <h3>Admin Login</h3>
+      <input type="password" id="adminPass" placeholder="Enter password" />
+      <button onclick="loginAdmin()">Login</button>
+    </div>
+
+    <!-- Admin Panel -->
+    <div id="adminPanel" class="card hidden">
+      <h3>Admin Panel</h3>
+      <label>Buyer Budget Limit: <input type="number" id="budgetLimit" /></label>
+      <button onclick="setBudgetLimit()">Set Limit</button>
+      <h4>Transactions</h4>
+      <table id="transactionsTable">
+        <tr><th>Buyer</th><th>Seller</th><th>Amount</th><th>Time</th></tr>
+      </table>
+      <button onclick="resetAll()">Reset All</button>
+    </div>
+  </div>
+
+<script>
+  let buyers = {};
+  let sellers = {};
+  let transactions = [];
+  let buyerBudgetLimit = 1000;
+  const ADMIN_PASSWORD = "admin123";
+
+  function showBuyerForm(){ hideAll(); document.getElementById("buyerForm").classList.remove("hidden"); }
+  function showSellerForm(){ hideAll(); document.getElementById("sellerForm").classList.remove("hidden"); }
+  function showAdminLogin(){ hideAll(); document.getElementById("adminLogin").classList.remove("hidden"); }
+
+  function hideAll(){
+    document.querySelectorAll('.card').forEach(el=>el.classList.add('hidden'));
+    document.getElementById("mainMenu").classList.remove("hidden");
+  }
+
+  function registerBuyer(){
+    const name=document.getElementById("buyerName").value;
+    if(!name){alert("Enter your name");return;}
+    buyers[name]={budget:buyerBudgetLimit};
+    alert("Buyer registered! Start scanning QR to buy.");
+    document.getElementById("buyerForm").classList.add("hidden");
+    document.getElementById("buyerScanner").classList.remove("hidden");
+    startQRScanner(name);
+  }
+
+  function registerSeller(){
+    const cname=document.getElementById("companyName").value;
+    const country=document.getElementById("country").value;
+    if(!cname){alert("Enter company name");return;}
+    sellers[cname]={country};
+    document.getElementById("sellerForm").classList.add("hidden");
+    document.getElementById("sellerQR").classList.remove("hidden");
+    document.getElementById("qrcode").innerHTML="";
+    new QRCode(document.getElementById("qrcode"), cname);
+  }
+
+  function loginAdmin(){
+    const pass=document.getElementById("adminPass").value;
+    if(pass===ADMIN_PASSWORD){
+      document.getElementById("adminLogin").classList.add("hidden");
+      document.getElementById("adminPanel").classList.remove("hidden");
+      renderTransactions();
+    } else alert("Wrong password");
+  }
+
+  function setBudgetLimit(){
+    buyerBudgetLimit=parseInt(document.getElementById("budgetLimit").value)||buyerBudgetLimit;
+    alert("Budget limit set to "+buyerBudgetLimit);
+  }
+
+  function recordTransaction(buyer,seller,amount){
+    if(!buyers[buyer]||buyers[buyer].budget<amount){alert("Insufficient budget!");return;}
+    buyers[buyer].budget-=amount;
+    const t={buyer,seller,amount,time:new Date().toLocaleString()};
+    transactions.push(t);
+    alert(`Transaction success! ${buyer} bought from ${seller} for ${amount}`);
+    renderTransactions();
+  }
+
+  function renderTransactions(){
+    const table=document.getElementById("transactionsTable");
+    table.innerHTML='<tr><th>Buyer</th><th>Seller</th><th>Amount</th><th>Time</th></tr>';
+    transactions.forEach(t=>{
+      table.innerHTML+=`<tr><td>${t.buyer}</td><td>${t.seller}</td><td>${t.amount}</td><td>${t.time}</td></tr>`;
+    });
+  }
+
+  function resetAll(){ buyers={}; sellers={}; transactions=[]; renderTransactions(); alert("All reset"); }
+
+  function startQRScanner(buyerName){
+    const html5QrCode = new Html5Qrcode("qr-reader");
+    const config = { fps: 10, qrbox: 250 };
+    html5QrCode.start({ facingMode: "environment" }, config,
+      (decodedText) => {
+        const seller=decodedText;
+        let amt=prompt(`Enter amount to pay ${seller}`);
+        amt=parseInt(amt);
+        if(amt>0) recordTransaction(buyerName,seller,amt);
+      });
+  }
+</script>
+</body>
+</html>
